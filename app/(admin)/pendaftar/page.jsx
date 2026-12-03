@@ -1,5 +1,5 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { api, fileUrl } from "@/lib/api";
 import { useLoad } from "@/lib/useLoad";
 import { BOOKING_STATUS, PAYMENT_LABEL, cancelInfo, formatDate, formatRupiah, waLink } from "@/lib/format";
@@ -19,6 +19,7 @@ export default function PendaftarPage() {
   const [mode, setMode] = useState("info"); // "info" | "edit"
   const [newStatus, setNewStatus] = useState("");
   const [saving, setSaving] = useState(false);
+  const [sukses, setSukses] = useState(null); // pesan popup berhasil
 
   const semua = data?.bookings || [];
   const facilities = Array.from(new Set(semua.map((b) => b.facilityName).filter(Boolean)));
@@ -41,7 +42,9 @@ export default function PendaftarPage() {
     setSaving(true);
     try {
       await api(`/bookings/${selected.id}/status`, { method: "PATCH", body: { status: newStatus } });
-      toast("Status pendaftar diperbarui.");
+      setSukses(
+        `Status pendaftar "${selected.userName}" untuk ${selected.facilityName} berhasil diubah menjadi "${BOOKING_STATUS[newStatus] ?? newStatus}".`
+      );
       close();
       reload();
     } catch (e) {
@@ -137,6 +140,49 @@ export default function PendaftarPage() {
           </div>
         </Modal>
       )}
+
+      {sukses && <SuccessModal message={sukses} onClose={() => setSukses(null)} />}
+    </div>
+  );
+}
+
+function SuccessModal({ title = "Berhasil!", message, buttonLabel = "OK", onClose }) {
+  useEffect(() => {
+    const onKey = (e) => e.key === "Escape" && onClose?.();
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [onClose]);
+
+  return (
+    <div
+      onClick={onClose}
+      style={{ position: "fixed", inset: 0, zIndex: 99999, background: "rgba(40,36,20,.55)", display: "flex", alignItems: "center", justifyContent: "center", padding: 16 }}
+    >
+      <div
+        role="dialog"
+        aria-modal="true"
+        onClick={(e) => e.stopPropagation()}
+        style={{
+          width: "100%", maxWidth: 475, boxSizing: "border-box", background: "#FEFCE8", border: "1px solid #D4BBA5",
+          borderRadius: 24, padding: "32px 40px 30px", textAlign: "center", boxShadow: "0 12px 40px rgba(0,0,0,.3)", color: "#3A2A1A",
+        }}
+      >
+        <div style={{ width: 80, height: 80, borderRadius: "50%", background: "#4E7D4E", margin: "0 auto 18px", display: "flex", alignItems: "center", justifyContent: "center" }}>
+          <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="#fff" strokeWidth="3" strokeLinecap="round" strokeLinejoin="round">
+            <polyline points="4 12.5 9.5 18 20 6" />
+          </svg>
+        </div>
+        <h2 style={{ margin: "0 0 10px", fontSize: 22, fontWeight: 700 }}>{title}</h2>
+        <p style={{ margin: "0 0 22px", fontSize: 16, lineHeight: 1.5, color: "#5A4A3A" }}>{message}</p>
+        <button
+          type="button"
+          autoFocus
+          onClick={onClose}
+          style={{ background: "#4E7D4E", color: "#fff", border: "none", borderRadius: 10, padding: "13px 36px", fontSize: 16, fontWeight: 700, cursor: "pointer" }}
+        >
+          {buttonLabel}
+        </button>
+      </div>
     </div>
   );
 }
